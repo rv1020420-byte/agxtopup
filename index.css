@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", "Hind Siliguri", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-brand-900: #063006;
+  --color-brand-800: #0a4d0a;
+  --color-brand-700: #0f680f;
+  --color-brand-600: #158415;
+  --color-brand-500: #1da31d;
+  --color-brand-100: #dff0df;
+  --color-brand-50: #eef4ee;
+  --color-gold-500: #f5b400;
+  --color-gold-600: #d99b00;
+  --color-accent-red: #dc2626;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+  font-family: var(--font-sans);
+  background-color: #eef4ee;
+  color: #112411;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-brand {
+  font-family: var(--font-display);
+}
+
+.font-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Marquee notice ticker */
+@keyframes agx-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-agx-marquee {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: agx-marquee 24s linear infinite;
+}
+
+.animate-agx-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Success checkmark pop & stroke draw */
+@keyframes agx-scale-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes agx-stroke-draw {
+  0% {
+    stroke-dashoffset: 60;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-agx-scale-in {
+  animation: agx-scale-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-agx-stroke-draw {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: agx-stroke-draw 0.45s 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Safe area bottom padding for mobile PWA/APK */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-agx-marquee,
+  .animate-agx-scale-in,
+  .animate-agx-stroke-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
