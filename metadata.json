@@ -1,0 +1,6 @@
+{
+  "name": "AGXTOPUP",
+  "description": "দ্রুত ও নিরাপদ বাংলা ফ্রি ফায়ার গেম টপ-আপ স্টোর — ডায়মন্ড, উইকলি, মান্থলি, লেভেল আপ ও ইউনিপিন ভাউচার।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

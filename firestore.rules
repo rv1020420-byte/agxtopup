@@ -1,0 +1,147 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- Helper Functions ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // এখানে আপনার অ্যাডমিন ইমেইলগুলো বসান (src/config/admins.ts ফাইলের সাথে মিল রাখুন)।
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          // 'your-admin-email@gmail.com'
+        ];
+    }
+
+    function isValidTrxId(trxId) {
+      return trxId is string && trxId.matches('^[A-Z0-9]{8,14}$');
+    }
+
+    // ---- users/{uid} ----
+    // ইউজার শুধু নিজের ডকুমেন্ট পড়তে পারবে।
+    // ব্যালেন্স শুধু কমাতে পারবে (বাড়াতে পারবে না), ageConfirmed শুধু true করতে পারবে।
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasAll(['name', 'email', 'photo', 'balance', 'ageConfirmed', 'createdAt'])
+        && request.resource.data.balance == 0
+        && request.resource.data.ageConfirmed is bool;
+
+      allow update: if isAdmin() || (
+        isOwner(uid)
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.balance is number
+        && request.resource.data.balance >= 0
+        && request.resource.data.balance <= resource.data.balance
+        && (
+          request.resource.data.ageConfirmed == resource.data.ageConfirmed
+          || (resource.data.ageConfirmed == false && request.resource.data.ageConfirmed == true)
+        )
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // ---- orders/{orderId} ----
+    // শুধু নিজের নামে pending অর্ডার তৈরি করা যাবে।
+    // দাম অবশ্যই config/catalog এর packagePrice * qty (qty 1..10) এর সমান হতে হবে।
+    // ওয়ালেট পেমেন্টে users/{uid}.balance একই ব্যাচে ঠিক অর্ডারের দামের সমান কমতে হবে।
+    match /orders/{orderId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.qty is int
+        && request.resource.data.qty >= 1
+        && request.resource.data.qty <= 10
+        && request.resource.data.unitPrice is number
+        && request.resource.data.unitPrice > 0
+        && request.resource.data.totalPrice is number
+        && request.resource.data.totalPrice == request.resource.data.unitPrice * request.resource.data.qty
+        // ক্যাটালগে রাখা packagePrice ম্যাপ থেকে দাম যাচাই (যদি config/catalog এ priceMap থাকে)
+        && (
+          !exists(/databases/$(database)/documents/config/catalog)
+          || !('priceMap' in get(/databases/$(database)/documents/config/catalog).data)
+          || (
+            request.resource.data.packageId in get(/databases/$(database)/documents/config/catalog).data.priceMap
+            && get(/databases/$(database)/documents/config/catalog).data.priceMap[request.resource.data.packageId] == request.resource.data.unitPrice
+          )
+        )
+        // ওয়ালেট পেমেন্টে একই ব্যাচে ব্যালেন্স কাটা যাচাই
+        && (
+          (request.resource.data.paymentMethod == 'wallet'
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.balance
+               == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.balance - request.resource.data.totalPrice)
+          ||
+          (request.resource.data.paymentMethod in ['bkash', 'nagad']
+            && isValidTrxId(request.resource.data.trxId)
+            && !exists(/databases/$(database)/documents/used_trx/$(request.resource.data.trxId))
+            && existsAfter(/databases/$(database)/documents/used_trx/$(request.resource.data.trxId)))
+        );
+
+      // status পরিবর্তন, কোড বসানো বা রিজেক্ট শুধু অ্যাডমিন পারবে।
+      allow update, delete: if isAdmin();
+    }
+
+    // ---- deposits/{depositId} ----
+    // শুধু নিজের নামে pending ডিপোজিট তৈরি করা যাবে এবং একই TrxID দুইবার ব্যবহার করা যাবে না।
+    match /deposits/{depositId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount is number
+        && request.resource.data.amount >= 10
+        && request.resource.data.amount <= 20000
+        && request.resource.data.method in ['bkash', 'nagad']
+        && isValidTrxId(request.resource.data.trxId)
+        && !exists(/databases/$(database)/documents/used_trx/$(request.resource.data.trxId))
+        && existsAfter(/databases/$(database)/documents/used_trx/$(request.resource.data.trxId));
+
+      allow update, delete: if isAdmin();
+    }
+
+    // ---- used_trx/{trxId} ----
+    // একই TrxID দুইবার ব্যবহার ঠেকাতে একবারই create করা যাবে।
+    match /used_trx/{trxId} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidTrxId(trxId)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.trxId == trxId
+        && !exists(/databases/$(database)/documents/used_trx/$(trxId));
+      allow update, delete: if false;
+    }
+
+    // ---- codes/{codeId} ----
+    // রিডিম কোড স্টক শুধু অ্যাডমিন পড়তে ও লিখতে পারবে।
+    match /codes/{codeId} {
+      allow read, write: if isAdmin();
+    }
+
+    // ---- recent/{docId} ----
+    // সবাই পড়তে পারবে, লিখতে পারবে শুধু অ্যাডমিন।
+    match /recent/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---- config/{docId} (catalog, settings) ----
+    // সবাই পড়তে পারবে, লিখতে পারবে শুধু অ্যাডমিন।
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
