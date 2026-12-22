@@ -1,0 +1,24 @@
+{
+  "appId": "com.agxtopup.app",
+  "appName": "AGXTOPUP",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#0a4d0a",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1800,
+      "backgroundColor": "#0a4d0a",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "backgroundColor": "#0a4d0a",
+      "style": "LIGHT"
+    }
+  }
+}
