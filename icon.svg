@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f680f" />
+      <stop offset="100%" stop-color="#063006" />
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffd95a" />
+      <stop offset="100%" stop-color="#f5b400" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)" />
+  <rect x="28" y="28" width="456" height="456" rx="84" fill="none" stroke="#f5b400" stroke-opacity="0.35" stroke-width="6" />
+  <path d="M168 188 L190 120 L256 168 L322 120 L344 188 Z" fill="url(#gold)" stroke="#9a6e00" stroke-width="6" stroke-linejoin="round" />
+  <circle cx="190" cy="112" r="10" fill="#ffd95a" />
+  <circle cx="256" cy="100" r="12" fill="#ffd95a" />
+  <circle cx="322" cy="112" r="10" fill="#ffd95a" />
+  <rect x="168" y="196" width="176" height="16" rx="8" fill="url(#gold)" />
+  <text x="256" y="302" text-anchor="middle" font-family="Arial Black, sans-serif" font-weight="900" font-size="112" fill="#ffffff" letter-spacing="-2">AGX</text>
+  <text x="256" y="370" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="48" fill="#f5b400" letter-spacing="8">TOPUP</text>
+</svg>
